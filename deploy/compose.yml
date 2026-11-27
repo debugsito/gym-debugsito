@@ -1,0 +1,48 @@
+# RUTA — gym.debugsito.click
+services:
+  gym:
+    image: caddy:2.10-alpine
+    container_name: gym
+    restart: unless-stopped
+    command: caddy run --config /etc/caddy/Caddyfile
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web:/srv:ro
+    expose:
+      - "80"
+    networks:
+      - homebox_default
+    mem_limit: 64m
+    cpus: 0.25
+    depends_on:
+      - gym-api
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }
+
+  gym-api:
+    image: python:3.13-alpine
+    container_name: gym-api
+    restart: unless-stopped
+    working_dir: /app
+    command: ["python", "-u", "server.py"]
+    volumes:
+      - ./api/server.py:/app/server.py:ro
+      - ./api-data:/data
+    environment:
+      RUTA_HOST: "0.0.0.0"
+      RUTA_PORT: "8092"
+      RUTA_DATA: "/data"
+    expose:
+      - "8092"
+    networks:
+      - homebox_default
+    mem_limit: 48m
+    cpus: 0.15
+    logging:
+      driver: json-file
+      options: { max-size: "2m", max-file: "2" }
+
+networks:
+  homebox_default:
+    external: true

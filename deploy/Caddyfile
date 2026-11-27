@@ -1,0 +1,27 @@
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy gym-api:8092
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+
+		@frescos path / /index.html /exercises.json
+		header @frescos Cache-Control "no-cache"
+
+		@hashed path /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+		header X-Content-Type-Options nosniff
+		header Referrer-Policy "strict-origin-when-cross-origin"
+		file_server
+	}
+}
